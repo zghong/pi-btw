@@ -1091,7 +1091,7 @@ function buildOverlayTranscript(
   };
 
   const pushStackedBlock = (
-    header: string,
+    header: string | null,
     text: string,
     options: { blankBefore?: boolean; indent?: string; style?: (value: string) => string } = {},
   ) => {
@@ -1102,10 +1102,32 @@ function buildOverlayTranscript(
       pushBlankLine();
     }
 
-    lines.push(header);
+    if (header !== null) {
+      lines.push(header);
+    }
     for (const line of bodyLines) {
       lines.push(`${indent}${style(line)}`);
     }
+  };
+
+  // A result arrives when its tool finishes rather than in call order, so pair it with
+  // its call by id and paint the two as one run - what the main session does with one
+  // component per call, its result filled in place.
+  const resultsByCallId = new Map<string, Extract<BtwTranscriptEntry, { type: "tool-result" }>>();
+  for (const entry of entries) {
+    if (entry.type === "tool-result") {
+      resultsByCallId.set(entry.toolCallId, entry);
+    }
+  }
+  // Colour carries the state; a failure or a cut summary also gets the word for it.
+  const paintToolResult = (entry: Extract<BtwTranscriptEntry, { type: "tool-result" }>): void => {
+    const colour = entry.isError ? "error" : entry.streaming ? "warning" : "dim";
+    const words = [entry.isError && "error", entry.truncated && "truncated"].filter(Boolean).join(" · ");
+    pushStackedBlock(words ? theme.fg(colour, `↳ ${words}`) : null, entry.content, {
+      blankBefore: false,
+      indent: resultIndent,
+      style: (line) => theme.fg(colour, line),
+    });
   };
 
   for (const entry of entries) {
@@ -1142,21 +1164,16 @@ function buildOverlayTranscript(
       const toolLabel = theme.fg("warning", theme.bold(entry.toolName));
       const argsLabel = entry.args ? theme.fg("dim", ` · ${entry.args}`) : "";
       pushInlineBlock(toolBadge, `${toolLabel}${argsLabel}`);
+      const result = resultsByCallId.get(entry.toolCallId);
+      if (result) {
+        paintToolResult(result);
+      }
       continue;
     }
 
     if (entry.type === "tool-result") {
-      const resultHeaderLabel = entry.isError
-        ? theme.fg("error", "↳ error")
-        : entry.streaming
-          ? theme.fg("warning", "↳ streaming result")
-          : theme.fg("dim", "↳ result");
-      const truncationLabel = entry.truncated ? theme.fg("dim", " (truncated)") : "";
-      pushStackedBlock(`${resultHeaderLabel}${truncationLabel}`, entry.content, {
-        blankBefore: false,
-        indent: resultIndent,
-        style: (line) => (entry.isError ? theme.fg("error", line) : theme.fg("dim", line)),
-      });
+      // Every result has a call entry (upsertToolResultEntry creates one), so it is
+      // already painted under that call.
       continue;
     }
 

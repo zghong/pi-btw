@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here.
 
+## [Unreleased]
+
+### Fixed
+- In the BTW overlay, each tool result now paints under the call that produced it. A
+  result reaches the transcript when its tool finishes rather than in call order, so a
+  turn running tools side by side listed every call, then their results.
+- A BTW tool result no longer opens with a `↳ result` or `↳ streaming result` row that
+  restates what the body's colour already says. A failure and a summary cut short keep
+  their word: `↳ error`, `↳ truncated`.
+
 ## [0.9.0] - 2026-12-03
 
 Supports Pi 0.85.1 through 1.x. Tested with Pi 0.85.1, 1.5.0, and 1.8.0.

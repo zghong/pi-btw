@@ -2560,14 +2560,13 @@ describe("btw runtime behavior", () => {
     expect(transcript).toContain("<italic><fg:warning>Inspecting package.json</fg:warning></italic>");
     expect(transcript).toContain("<bold>read</bold>");
     expect(transcript).toContain("package.json");
-    expect(transcript).toContain("↳ result");
-    expect(transcript).toContain("(truncated)");
+    expect(transcript).toContain("↳ truncated");
     expect(transcript).toContain("line 1");
     expect(transcript).toContain("    <fg:dim>line 1</fg:dim>");
     expect(transcript).toContain("────────────────");
     expect(transcript).toContain("second question");
     expect(transcript).toContain("Second answer");
-    expect(transcript.indexOf("↳ result")).toBeGreaterThan(transcript.indexOf("<bold>read</bold>"));
+    expect(transcript.indexOf("↳ truncated")).toBeGreaterThan(transcript.indexOf("<bold>read</bold>"));
     expect(transcript.indexOf("second question")).toBeGreaterThan(transcript.indexOf("────────────────"));
   });
 
